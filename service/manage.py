@@ -25,7 +25,15 @@ from car_pooling.pool import MAX_SEATS, MIN_SEATS, CarPool, CarPoolError
 
 def _env_float(name):
     value = os.environ.get(name)
-    return float(value) if value else None
+    if not value:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        raise SystemExit(f"{name} must be a number of seconds, got {value!r}")
+    if seconds <= 0:
+        raise SystemExit(f"{name} must be positive, got {seconds!r}")
+    return seconds
 
 
 pool = CarPool(

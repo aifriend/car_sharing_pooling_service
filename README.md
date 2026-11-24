@@ -107,7 +107,7 @@ curl -X POST http://localhost:9091/locate -d "ID=1"
 - **Thin API layer.** `manage.py` only translates HTTP ⇄ domain calls; all rules live in `car_pooling/pool.py`, which is unit-tested without HTTP.
 - **Contract status codes.** Request validation errors are mapped to `400` (not FastAPI's default `422`); `/journey` returns `200` when the group is seated immediately and `202` when queued (both allowed by the spec); `/locate` returns the full car payload.
 - **Concurrency by design.** All handlers are `async` and every pool operation runs under a single `asyncio.Lock`, so check-then-act sequences are atomic even under concurrent requests — verified by dedicated concurrency tests.
-- **Observability.** `GET /metrics` returns a JSON snapshot: fleet size, total/free seats, traveling and waiting group counts.
+- **Observability.** `GET /metrics` returns a JSON snapshot: fleet size, total/free seats, traveling and waiting group counts. Seat totals are maintained incrementally, so the snapshot is O(1) in fleet size.
 
 ## Optional Fairness Policies
 

@@ -62,6 +62,8 @@ class CarPool:
         self._people = {}       # group_id -> group size (waiting + traveling)
         self._waiting = {}      # group_id -> (group size, enqueued at), FIFO
         self._assignments = {}  # group_id -> car_id
+        self._seats_total = 0   # running totals, kept in sync on every
+        self._seats_free = 0    # seat change so /metrics stays O(1)
 
     # --------------------------------------------------------------- metrics
 
@@ -71,11 +73,11 @@ class CarPool:
 
     @property
     def seats_total(self) -> int:
-        return sum(car.seats for car in self._cars.values())
+        return self._seats_total
 
     @property
     def seats_free(self) -> int:
-        return sum(car.available for car in self._cars.values())
+        return self._seats_free
 
     @property
     def groups_traveling(self) -> int:
@@ -109,6 +111,8 @@ class CarPool:
         self._buckets = [{} for _ in range(MAX_SEATS + 1)]
         for car in new_cars.values():
             self._buckets[car.available][car.id] = None
+        self._seats_total = sum(car.seats for car in new_cars.values())
+        self._seats_free = self._seats_total
         self._people = {}
         self._waiting = {}
         self._assignments = {}
@@ -157,6 +161,7 @@ class CarPool:
             car = self._cars[self._assignments.pop(group_id)]
             self._unbucket(car)
             car.available += people
+            self._seats_free += people
             self._bucket(car)
             self._process_queue()
         return True
@@ -212,6 +217,7 @@ class CarPool:
     def _allocate(self, car: Car, group_id: int, people: int):
         self._unbucket(car)
         car.available -= people
+        self._seats_free -= people
         self._bucket(car)
         self._assignments[group_id] = car.id
 
